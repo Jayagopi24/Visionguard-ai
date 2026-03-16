@@ -1,0 +1,194 @@
+
+import io
+from datetime import datetime
+
+try:
+    from fpdf import FPDF
+    FPDF_AVAILABLE = True
+except ImportError:
+    FPDF_AVAILABLE = False
+
+REFERRAL_CENTRES = [
+    "Aravind Eye Hospital, Madurai — 2 km from Camp Location",
+    "LV Prasad Eye Institute, Hyderabad — Regional Centre",
+    "Sankara Nethralaya, Chennai — Tertiary Care",
+    "AIIMS Ophthalmology Dept — Government Facility",
+]
+
+def generate_referral_pdf(patient: dict) -> bytes:
+    """
+    Generate a PDF referral letter for a patient.
+
+    Args:
+        patient: dict with keys — name, patient_id, grade, label,
+                 confidence, action, description, filename, camp_name
+
+    Returns:
+        PDF as bytes (for st.download_button)
+    """
+    if not FPDF_AVAILABLE:
+        return _generate_text_referral(patient).encode("utf-8")
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_margins(20, 20, 20)
+
+    pdf.set_fill_color(10, 15, 40)   # Dark navy
+    pdf.rect(0, 0, 210, 28, style="F")
+
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_text_color(0, 194, 184)   # Teal
+    pdf.set_xy(10, 8)
+    pdf.cell(0, 10, "VisionGuard AI - Diabetic Retinopathy Screening", ln=True)
+
+    pdf.set_font("Helvetica", size=9)
+    pdf.set_text_color(180, 180, 180)
+    pdf.set_xy(10, 20)
+    pdf.cell(0, 5, "SCREENING SUPPORT TOOL - NON-DIAGNOSTIC | Verified by Ophthalmologist Required")
+
+    pdf.ln(15)
+    pdf.set_text_color(30, 30, 30)
+
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.set_text_color(180, 0, 0)
+    pdf.cell(0, 12, "URGENT REFERRAL LETTER", ln=True, align="C")
+
+    pdf.set_font("Helvetica", size=10)
+    pdf.set_text_color(100, 100, 100)
+    pdf.cell(0, 6, f"Date: {datetime.now().strftime('%d %B %Y  |  %I:%M %p')}", ln=True, align="C")
+    pdf.ln(6)
+
+    pdf.set_draw_color(0, 194, 184)
+    pdf.set_line_width(0.8)
+    pdf.line(20, pdf.get_y(), 190, pdf.get_y())
+    pdf.ln(6)
+
+    pdf.set_fill_color(240, 248, 255)
+    pdf.set_draw_color(200, 220, 240)
+    pdf.rect(20, pdf.get_y(), 170, 38, style="FD")
+
+    pdf.set_xy(25, pdf.get_y() + 4)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_text_color(10, 40, 80)
+    pdf.cell(0, 7, "PATIENT INFORMATION", ln=True)
+
+    pdf.set_font("Helvetica", size=11)
+    pdf.set_text_color(30, 30, 30)
+    pdf.set_x(25)
+    pdf.cell(85, 7, f"Patient Name:  {patient.get('name', 'N/A')}")
+    pdf.cell(0, 7, f"Patient ID:  {patient.get('patient_id', 'N/A')}", ln=True)
+    pdf.set_x(25)
+    pdf.cell(85, 7, f"Image File:  {patient.get('filename', 'N/A')}")
+    pdf.cell(0, 7, f"Camp:  {patient.get('camp_name', 'Rural Eye Camp')}", ln=True)
+    pdf.ln(8)
+
+    grade = patient.get("grade", 0)
+    grade_colors = {
+        0: (220, 255, 220), 1: (220, 240, 255),
+        2: (255, 250, 200), 3: (255, 235, 200), 4: (255, 220, 220)
+    }
+    r, g, b = grade_colors.get(grade, (255, 220, 220))
+    pdf.set_fill_color(r, g, b)
+    pdf.set_draw_color(180, 0, 0)
+    pdf.set_line_width(1.0)
+    pdf.rect(20, pdf.get_y(), 170, 42, style="FD")
+
+    pdf.set_xy(25, pdf.get_y() + 4)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_text_color(150, 0, 0)
+    pdf.cell(0, 7, "AI-ASSISTED DIAGNOSIS", ln=True)
+
+    pdf.set_font("Helvetica", "B", 14)
+    pdf.set_text_color(180, 0, 0)
+    pdf.set_x(25)
+    pdf.cell(0, 9, f"DR Grade {grade}  -  {patient.get('label', '')}", ln=True)
+
+    pdf.set_font("Helvetica", size=11)
+    pdf.set_text_color(30, 30, 30)
+    pdf.set_x(25)
+    pdf.cell(0, 7, f"Model Confidence: {patient.get('confidence', 0)}%", ln=True)
+    pdf.set_x(25)
+    pdf.cell(0, 7, f"Recommended Action: {patient.get('action', '')}", ln=True)
+    pdf.ln(8)
+
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_text_color(10, 40, 80)
+    pdf.cell(0, 7, "CLINICAL FINDINGS (AI-ASSISTED):", ln=True)
+    pdf.set_font("Helvetica", size=10)
+    pdf.set_text_color(50, 50, 50)
+    pdf.multi_cell(0, 6, patient.get("description", ""))
+    pdf.ln(4)
+
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_text_color(10, 40, 80)
+    pdf.cell(0, 7, "SUGGESTED REFERRAL CENTRES:", ln=True)
+    pdf.set_font("Helvetica", size=10)
+    pdf.set_text_color(50, 50, 50)
+    for i, centre in enumerate(REFERRAL_CENTRES[:3], 1):
+        pdf.cell(0, 6, f"  {i}. {centre}", ln=True)
+    pdf.ln(6)
+
+    pdf.set_draw_color(150, 150, 150)
+    pdf.set_line_width(0.3)
+    pdf.line(20, pdf.get_y(), 190, pdf.get_y())
+    pdf.ln(8)
+
+    pdf.set_font("Helvetica", size=10)
+    pdf.set_text_color(80, 80, 80)
+    pdf.cell(95, 6, "Doctor's Signature: ____________________")
+    pdf.cell(0, 6, f"Date: {datetime.now().strftime('%d/%m/%Y')}", ln=True)
+    pdf.ln(4)
+    pdf.cell(95, 6, "Doctor's Name: ________________________")
+    pdf.cell(0, 6, "Reg. No: _________________", ln=True)
+    pdf.ln(10)
+
+    pdf.set_fill_color(240, 240, 240)
+    pdf.rect(0, 280, 210, 17, style="F")
+    pdf.set_xy(10, 283)
+    pdf.set_font("Helvetica", "I", 8)
+    pdf.set_text_color(120, 120, 120)
+    pdf.multi_cell(
+        0, 4,
+        "IMPORTANT: This letter is generated by an AI-assisted screening tool and is NOT a clinical diagnosis. "
+        "Final diagnosis and treatment decisions must be made by a qualified ophthalmologist. "
+        "Generated by VisionGuard AI v1.0"
+    )
+
+    return bytes(pdf.output())
+
+def _generate_text_referral(patient: dict) -> str:
+    """Fallback plain-text referral if fpdf2 not installed."""
+    return f"""
+DRISHTI AI — DIABETIC RETINOPATHY REFERRAL
+==========================================
+SCREENING SUPPORT TOOL — NON-DIAGNOSTIC
+
+Date: {datetime.now().strftime('%d %B %Y')}
+
+PATIENT INFORMATION
+-------------------
+Name:       {patient.get('name', 'N/A')}
+Patient ID: {patient.get('patient_id', 'N/A')}
+Camp:       {patient.get('camp_name', 'Rural Eye Camp')}
+
+AI DIAGNOSIS
+------------
+DR Grade:   {patient.get('grade')} — {patient.get('label')}
+Confidence: {patient.get('confidence')}%
+Action:     {patient.get('action')}
+
+CLINICAL FINDINGS (AI-ASSISTED)
+--------------------------------
+{patient.get('description', '')}
+
+REFERRAL CENTRES
+----------------
+1. {REFERRAL_CENTRES[0]}
+2. {REFERRAL_CENTRES[1]}
+3. {REFERRAL_CENTRES[2]}
+
+Doctor Signature: _______________  Date: ___________
+
+NOTE: All AI predictions must be verified by a qualified ophthalmologist.
+Generated by VisionGuard AI Screening Tool v1.0
+"""
