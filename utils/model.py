@@ -67,11 +67,7 @@ GRADE_INFO = {
 }
 
 def _mock_predict(pil_img: Image.Image) -> tuple[int, float]:
-    """
-    Realistic mock prediction for demo / hackathon presentation.
-    Uses image brightness to generate deterministic, varied grades.
-    Simulates ~2 second inference time.
-    """
+    
     time.sleep(0.3)  # Simulate inference time
 
     arr        = np.array(pil_img.convert("RGB"))
@@ -87,13 +83,7 @@ def _mock_predict(pil_img: Image.Image) -> tuple[int, float]:
     return grade, confidence
 
 def predict(pil_img: Image.Image) -> dict:
-    """
-    Run DR classification on a PIL image.
-
-    Returns a result dict with all info needed by the UI:
-      grade, label, confidence, urgency, action, emoji,
-      color, description
-    """
+    
     grade, confidence = _mock_predict(pil_img)
 
     info   = GRADE_INFO[grade]
