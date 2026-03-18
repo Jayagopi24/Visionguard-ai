@@ -281,7 +281,7 @@ if st.session_state.screen == "landing":
             st.session_state.screen = "upload"; st.rerun()
 
     st.markdown("""
-    <div style="text-align:center;padding:24px;color:#1e293b;font-size:11px;">
+    <div style="text-align:center;padding:24px;color:#FFFAFA;font-size:11px;">
         ⚕️ VisionGuard AI is a screening support tool — NOT a clinical diagnostic device.
         All results must be verified by a qualified ophthalmologist.
     </div>""", unsafe_allow_html=True)
